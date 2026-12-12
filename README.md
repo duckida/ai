@@ -49,7 +49,8 @@ spent today and every request you have made.
 | `POST /proxy/v1/exa/search`, `/contents`, `/findSimilar`, `/answer` | Web search with Exa |
 | `POST /proxy/v1/ocr` | Documents and images to Markdown with Mistral OCR |
 | `/proxy/v1/replicate/*` | Speech, music, video and image models on Replicate (beta) |
-| `POST /proxy/v1/jev/systemone` | Jev, TypeSafe's System One model |
+| `POST /proxy/v1/decisions` | Typed, calibrated answers from decision models |
+| `POST /proxy/v1/jev/systemone` | Jev through its TypeSafe-compatible endpoint |
 | `GET /proxy/v1/models` | The model listing |
 
 See the [documentation](https://docs.ai.hackclub.com) for each endpoint's

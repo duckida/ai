@@ -11,7 +11,6 @@ import {
   replicateFilesProvider,
   replicateProvider,
 } from "../providers/replicate/provider";
-import { typesafeProvider } from "../providers/typesafe/provider";
 import { testDatabase } from "../test/database";
 import { BillingEngine } from "./engine";
 import { Usd } from "./money";
@@ -154,7 +153,6 @@ const reconcile = ({
     replicateFilesProvider,
     exaProvider,
     mistralProvider,
-    typesafeProvider,
     replicateProvider(replicate),
   ];
   return reconcilePendingReservations({ sql, billing: engine, providers: providerRegistry(modules), ...options });

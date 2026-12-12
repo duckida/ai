@@ -19,7 +19,7 @@
     ["/models", "Models"],
     ["/activity", "Activity"],
     ["/replicate", "Replicate"],
-    ["/jev", "Jev"],
+    ["/decisions", "Decisions"],
     ["/ocr", "OCR"],
     ["/exa", "Exa"],
     ["/global", "Global stats"],

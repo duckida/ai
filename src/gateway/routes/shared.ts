@@ -128,7 +128,7 @@ export type ProviderRouteInput = Omit<
  *
  * By default the returned `metered.response` is rewrapped with a fresh
  * `Headers` object carrying `x-request-id`, so callers that return it
- * unchanged (exa, ocr, jev) get the header for free; callers that
+ * unchanged (exa, ocr, jev, decisions) get the header for free; callers that
  * post-process the body into a new Response (images, replicate) must set it
  * themselves on the response they build. Pass `{ rewrapResponse: false }` to
  * skip the rewrap entirely and set the header on whatever response the

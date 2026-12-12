@@ -12,7 +12,7 @@ bun run dev                   # http://localhost:3000
 
 Sign in through Hack Club OAuth. Every provider is always mounted, so the
 server refuses to start unless all of their keys are set:
-`OPENROUTER_API_KEY`, `TYPESAFE_API_KEY`, `HACK_CLUB_CLIENT_ID`,
+`OPENROUTER_API_KEY`, `HACK_CLUB_CLIENT_ID`,
 `HACK_CLUB_CLIENT_SECRET`, `OPENAI_MODERATION_API_KEY`, `MISTRAL_API_KEY`,
 `EXA_API_KEY` and `REPLICATE_API_KEY`. It also needs `DATABASE_URL`; see
 `.env.example` for the optional settings.
@@ -130,7 +130,8 @@ Graphile Worker cron. See
 | `POST /proxy/v1/exa/*` | API key | Exa search, contents, answer |
 | `POST /proxy/v1/ocr` | API key | Mistral OCR |
 | `/proxy/v1/replicate/*` | API key | Replicate files, models, predictions (scoped to their creator) |
-| `POST /proxy/v1/jev/systemone`, `GET /proxy/v1/jev/models` | API key | Jev (TypeSafe) |
+| `POST /proxy/v1/decisions`, `GET /proxy/v1/decisions/models` | API key | OpenRouter Decisions API (typed answers) |
+| `POST /proxy/v1/jev/systemone`, `GET /proxy/v1/jev/models` | API key | TypeSafe-compatible alias for Jev, kept for the TypeSafe SDK |
 | `/auth/login`, `/auth/callback`, `POST /auth/logout` | cookie | Hack Club sign-in |
 | `GET/POST /api/keys`, `DELETE /api/keys/:id`, `POST /api/dismiss-agent-banner` | session | Dashboard key management |
 | `POST /api/ghss`, `POST /internal/revoke` | signature / shared secret | Leaked-key revocation |
