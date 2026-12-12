@@ -25,7 +25,7 @@
     { title: "Models", url: "/models", icon: CpuIcon },
     { title: "Activity", url: "/activity", icon: PulseIcon },
     { title: "Replicate", url: "/replicate", icon: FlaskIcon },
-    { title: "Jev", url: "/jev", icon: BrainIcon },
+    { title: "Decisions", url: "/decisions", icon: BrainIcon },
     { title: "OCR", url: "/ocr", icon: OcrIcon },
     { title: "Exa", url: "/exa", icon: SearchIcon },
     { title: "Global stats", url: "/global", icon: GlobeIcon },

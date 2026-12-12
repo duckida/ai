@@ -40,7 +40,6 @@ import { providerRegistry } from "./providers/provider";
 import { createReplicateCatalog } from "./providers/replicate/catalog";
 import { createReplicatePricingSource } from "./providers/replicate/pricing";
 import { replicateFilesProvider, replicateProvider } from "./providers/replicate/provider";
-import { typesafeProvider } from "./providers/typesafe/provider";
 
 const SETTLEMENT_DRAIN_TIMEOUT_MS = 30_000;
 
@@ -115,7 +114,6 @@ export const createBackend = (env: Env): Backend => {
     replicateFilesProvider,
     exaProvider,
     mistralProvider,
-    typesafeProvider,
   ]);
   const replicateCatalog = createReplicateCatalog({
     apiKey: env.replicateApiKey,
@@ -139,7 +137,6 @@ export const createBackend = (env: Env): Backend => {
       attributionHeaders,
       catalog,
       baseUrl: env.openRouterBaseUrl,
-      inputPricePerMillionTokensUsd: env.typesafeInputPricePerMillionUsd,
     }),
     decisionsRoutes({
       ...metered,

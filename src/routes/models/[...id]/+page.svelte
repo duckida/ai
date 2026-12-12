@@ -16,7 +16,13 @@
     model.top_provider?.max_completion_tokens ? model.top_provider.max_completion_tokens.toLocaleString() : "Unlimited",
   );
   const typeLabel = $derived(
-    modelType === "embedding" ? "Embedding" : modelType === "image" ? "Image generation" : "Language",
+    modelType === "embedding"
+      ? "Embedding"
+      : modelType === "decisions"
+        ? "Decision"
+        : modelType === "image"
+          ? "Image generation"
+          : "Language",
   );
 
   let detailsOpen = $state(false);

@@ -40,7 +40,6 @@ jobs:
         env:
           DATABASE_URL: postgres://hcai:hcai@localhost:55432/hcai
           OPENROUTER_API_KEY: ci
-          TYPESAFE_API_KEY: ci
       - if: failure()
         run: docker compose logs --no-color postgres clickhouse garage | tail -n 200
       - if: always()

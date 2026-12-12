@@ -48,6 +48,89 @@ embedding = response.data[0].embedding
 print(f"Embedding dimensions: {len(embedding)}")`,
     };
   }
+  if (modelType === "decisions") {
+    return {
+      curl: `curl ${baseUrl}/proxy/v1/decisions \\
+  -H "Authorization: Bearer YOUR_API_KEY" \\
+  -H "Content-Type: application/json" \\
+  -d '{
+    "model": "${id}",
+    "state": "Help! My payouts have been failing for 3 days.",
+    "questions": {
+      "is_urgent": { "type": "noul", "instructions": "Does this convey urgency?" },
+      "category": {
+        "type": "choice",
+        "instructions": "What is this message about?",
+        "criteria": {
+          "billing": "Payments, invoices, or subscriptions",
+          "bug": "Something is broken",
+          "other": "Nothing above fits"
+        }
+      }
+    }
+  }'`,
+      javascript: `const response = await fetch('${baseUrl}/proxy/v1/decisions', {
+  method: 'POST',
+  headers: {
+    'Authorization': 'Bearer YOUR_API_KEY',
+    'Content-Type': 'application/json',
+  },
+  body: JSON.stringify({
+    model: '${id}',
+    state: 'Help! My payouts have been failing for 3 days.',
+    questions: {
+      is_urgent: { type: 'noul', instructions: 'Does this convey urgency?' },
+      category: {
+        type: 'choice',
+        instructions: 'What is this message about?',
+        criteria: {
+          billing: 'Payments, invoices, or subscriptions',
+          bug: 'Something is broken',
+          other: 'Nothing above fits',
+        },
+      },
+    },
+  }),
+});
+
+const data = await response.json();
+console.log(data.answers.is_urgent.noul);   // 0.92
+console.log(data.answers.category.choice);  // "billing"`,
+      python: `import requests
+
+headers = {
+    "Authorization": "Bearer YOUR_API_KEY",
+    "Content-Type": "application/json",
+}
+
+payload = {
+    "model": "${id}",
+    "state": "Help! My payouts have been failing for 3 days.",
+    "questions": {
+        "is_urgent": {"type": "noul", "instructions": "Does this convey urgency?"},
+        "category": {
+            "type": "choice",
+            "instructions": "What is this message about?",
+            "criteria": {
+                "billing": "Payments, invoices, or subscriptions",
+                "bug": "Something is broken",
+                "other": "Nothing above fits",
+            },
+        },
+    },
+}
+
+response = requests.post(
+    "${baseUrl}/proxy/v1/decisions",
+    headers=headers,
+    json=payload,
+)
+
+answers = response.json()["answers"]
+print(answers["is_urgent"]["noul"])   # 0.92
+print(answers["category"]["choice"])  # "billing"`,
+    };
+  }
   if (modelType === "image") {
     return {
       curl: `curl ${baseUrl}/proxy/v1/chat/completions \\

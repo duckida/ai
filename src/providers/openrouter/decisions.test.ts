@@ -1,8 +1,8 @@
 import { describe, expect, test } from "bun:test";
 
-import { JEV_MODEL, jevTokens } from "./provider";
+import { isJevModel, jevTokens } from "./decisions";
 
-describe("typesafe provider", () => {
+describe("Jev route helpers", () => {
   test("jevTokens reads usage and defaults missing output tokens to zero", () => {
     expect(jevTokens({ usage: { input_tokens: 1_000, output_tokens: 20 } })).toEqual({
       inputTokens: 1_000,
@@ -18,9 +18,9 @@ describe("typesafe provider", () => {
     expect(jevTokens({ usage: { input_tokens: 1.5 } })).toBeNull();
   });
 
-  test("JEV_MODEL accepts only the Jev family", () => {
-    expect(JEV_MODEL.test("jev-latest")).toBe(true);
-    expect(JEV_MODEL.test("jev")).toBe(true);
-    expect(JEV_MODEL.test("gpt-4")).toBe(false);
+  test("isJevModel accepts only the Jev family", () => {
+    expect(isJevModel("jev-latest")).toBe(true);
+    expect(isJevModel("jev")).toBe(true);
+    expect(isJevModel("gpt-4")).toBe(false);
   });
 });

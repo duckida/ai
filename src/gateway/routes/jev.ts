@@ -10,6 +10,10 @@ import { meterJsonResponse } from "../../providers/json-provider";
 import {
   DEFAULT_JEV_MODEL,
   isJevModel,
+  jevCost,
+  jevModelLabel,
+  jevResponseModel,
+  jevTokens,
   modelReleaseDate,
   redactDecisionAssets,
   resolveJevModel,
@@ -22,7 +26,6 @@ import {
   openRouterRequestId,
   openRouterTokenUsage,
 } from "../../providers/openrouter/usage";
-import { jevCost, jevModelLabel, jevResponseModel, jevTokens } from "../../providers/typesafe/provider";
 import { jsonWithEtag } from "../etag";
 import { HttpError } from "../http-error";
 import {
@@ -43,11 +46,6 @@ export type JevRouteDependencies = MeteredRouteDependencies & {
   baseUrl?: string;
   /** Fixed hold per request; the actual charge comes from reported usage. */
   reservationUsd?: string;
-  /**
-   * Deprecated fallback price per million input tokens for a Jev response
-   * that reports tokens but no cost. Prefer OpenRouter's `usage.cost`.
-   */
-  inputPricePerMillionTokensUsd?: string;
   /** Largest request body after decompression; defaults to 32 MiB. */
   maxBodyBytes?: number;
 };
@@ -86,7 +84,6 @@ const decodeBody = async (request: Request, maxBytes: number) => {
 export const jevRoutes = (deps: JevRouteDependencies) => {
   const rateLimiter = deps.rateLimiter ?? defaultRateLimiter();
   const reservation = Usd.parse(deps.reservationUsd ?? "0.02");
-  const configuredInputPrice = Usd.parse(deps.inputPricePerMillionTokensUsd ?? "0.042");
   const baseUrl = (deps.baseUrl ?? "https://openrouter.ai/api").replace(/\/$/, "");
   const maxBodyBytes = deps.maxBodyBytes ?? DEFAULT_MAX_BODY_BYTES;
 
@@ -142,9 +139,7 @@ export const jevRoutes = (deps: JevRouteDependencies) => {
 
     const principal = await authorize(request, redactedBody);
     const listedPricing = listed ? modelPricing(listed) : null;
-    const fallbackPerMillion = listedPricing
-      ? listedPricing.promptUsd.multiply(1_000_000n)
-      : configuredInputPrice;
+    const fallbackPerMillion = listedPricing?.promptUsd.multiply(1_000_000n) ?? null;
 
     const input: ProviderRouteInput = {
       provider: OPENROUTER,
@@ -166,7 +161,7 @@ export const jevRoutes = (deps: JevRouteDependencies) => {
           init: { body: redactedBody },
           requestBody: redactedBody,
           extractCost: openRouterCost,
-          fallbackCost: (value) => jevCost(value, fallbackPerMillion),
+          fallbackCost: fallbackPerMillion ? (value) => jevCost(value, fallbackPerMillion) : undefined,
           extractTokens: (value) => openRouterTokenUsage(value) ?? jevTokens(value),
           extractProviderRequestId: openRouterRequestId,
           mayStillBeCharged: (status) => status === 504 || status === 524,

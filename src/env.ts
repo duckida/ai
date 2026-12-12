@@ -48,9 +48,6 @@ export type Env = {
    */
   replicateUsername: string | null;
   replicateSessionId: string | null;
-  typesafeApiKey: string;
-  /** Jev price per million input tokens in USD; TypeSafe reports no cost. Output is free. */
-  typesafeInputPricePerMillionUsd: string;
   allowedImageModels: string[];
   /**
    * Output tokens reserved when a model exposes no maximum completion length
@@ -141,8 +138,6 @@ export const loadEnv = (
     replicateApiKey: required(source, "REPLICATE_API_KEY"),
     replicateUsername: source.REPLICATE_USERNAME || null,
     replicateSessionId: source.REPLICATE_SESSION_ID || null,
-    typesafeApiKey: required(source, "TYPESAFE_API_KEY"),
-    typesafeInputPricePerMillionUsd: source.TYPESAFE_INPUT_PRICE_PER_MILLION_USD || "0.042",
     allowedImageModels: list(source.ALLOWED_IMAGE_MODELS),
     reservationFallbackOutputTokens: integer(
       source,

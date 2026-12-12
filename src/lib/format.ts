@@ -91,7 +91,7 @@ export const providerName = (modelId: string) => {
   return first ? first.charAt(0).toUpperCase() + first.slice(1) : "Unknown";
 };
 
-export type ModelType = "language" | "image" | "embedding";
+export type ModelType = "language" | "image" | "embedding" | "decisions";
 
 export type CatalogModel = {
   id: string;
@@ -119,6 +119,7 @@ export const modelTypeOf = (model: CatalogModel): ModelType => {
   const modality = model.architecture?.modality ?? "";
   const outputs = model.architecture?.output_modalities ?? [];
   if (modality === "text->embeddings" || outputs.includes("embeddings")) return "embedding";
+  if (outputs.includes("decisions")) return "decisions";
   if (outputs.includes("image")) return "image";
   return "language";
 };

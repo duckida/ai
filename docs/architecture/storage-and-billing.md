@@ -202,7 +202,7 @@ expiry sweeper cannot release a hold the request still owes. The
    | `openrouter` | generation metadata endpoint by generation id | finalized with recorded cost, `usage_source = reconciled`, analytics `outcome = reconciled` (no bodies) |
    | `replicate` | prediction by id, billed from terminal metrics and live model pricing | finalized; a running prediction or one without billable metrics is `not_ready` and stays pending (no 24 h release) |
    | `replicate-files` | none | uploads finalize at zero at request time; nothing to reconcile |
-   | `exa`, `mistral`, `typesafe` (declared without a lookup) | none | a success without a readable cost is charged its hold at request time (`usage_source = fallback`); only a failed dispatch reaches this table, released after 24 hours without a ledger entry |
+   | `exa`, `mistral` (declared without a lookup) | none | a success without a readable cost is charged its hold at request time (`usage_source = fallback`); only a failed dispatch reaches this table, released after 24 hours without a ledger entry |
    | unknown keys | none | released after 24 hours without a ledger entry |
 
    Each provider's lookup lives in its module under `src/providers/`

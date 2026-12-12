@@ -14,7 +14,6 @@ RUN mkdir -p secrets
 RUN CHOKIDAR_USEPOLLING=1 \
     DATABASE_URL=postgres://build@localhost/build \
     OPENROUTER_API_KEY=build \
-    TYPESAFE_API_KEY=build \
     bun run build
 
 FROM oven/bun:1.4.2 AS deps

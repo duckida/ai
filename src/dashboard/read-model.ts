@@ -16,7 +16,7 @@ import type { ReplicateCatalog, ReplicateCover } from "../providers/replicate/ca
 
 export type DashboardEnv = Pick<
   Env,
-  "nodeEnv" | "baseUrl" | "enforceIdv" | "featuredModels" | "mistralOcrPagePriceUsd" | "typesafeInputPricePerMillionUsd"
+  "nodeEnv" | "baseUrl" | "enforceIdv" | "featuredModels" | "mistralOcrPagePriceUsd"
 >;
 
 export type DashboardDependencies = {
@@ -42,7 +42,6 @@ export type Site = {
   featuredModels: string[];
   featuredModel: string;
   ocrPagePriceUsd: string;
-  jevInputPricePerMillionUsd: string;
 };
 
 export type DailySpending = {
@@ -161,12 +160,14 @@ export type GroupedModels = {
   languageModels: CatalogModel[];
   imageModels: CatalogModel[];
   embeddingModels: CatalogModel[];
+  decisionsModels: CatalogModel[];
 };
 
 export type GroupedModelCards = {
   languageModels: ModelCardData[];
   imageModels: ModelCardData[];
   embeddingModels: ModelCardData[];
+  decisionsModels: ModelCardData[];
 };
 
 /** The model the dashboard's examples use. */
@@ -202,11 +203,14 @@ export const parseActivityFilters = (params: URLSearchParams): ActivityFilters =
 
 /** Models served by other providers have their own dashboard page. */
 const PROVIDER_PAGES: Record<string, string> = {
-  typesafe: "/jev",
+  typesafe: "/decisions",
   mistral: "/ocr",
   exa: "/exa",
   replicate: "/replicate",
 };
+
+/** Jev usage keeps its legacy `jev/<model>` label but documents on the Decisions page. */
+const JEV_LABEL = /^jev(?:\/|-)/i;
 
 async function dailySpending(sql: postgres.Sql, accountId: string): Promise<DailySpending> {
   const [row] = await sql<{ spent: string; granted: string }[]>`
@@ -275,7 +279,6 @@ export class DashboardReadModel {
       featuredModels: env.featuredModels,
       featuredModel: featuredModel(env.featuredModels),
       ocrPagePriceUsd: env.mistralOcrPagePriceUsd,
-      jevInputPricePerMillionUsd: env.typesafeInputPricePerMillionUsd,
     };
   }
 
@@ -387,7 +390,7 @@ export class DashboardReadModel {
   private async modelDescriber() {
     const listings = await this.listings();
     const names = new Map(
-      [...listings.language, ...listings.embedding].map((model) => [model.id, model.name || model.id]),
+      [...listings.language, ...listings.embedding, ...listings.decisions].map((model) => [model.id, model.name || model.id]),
     );
     return (model: string, provider: string) => {
       const listed = names.get(model);
@@ -395,7 +398,11 @@ export class DashboardReadModel {
       const [base = model, ...rest] = model.split(":");
       const variant = rest.join(":") || null;
       const baseName = names.get(base);
-      const modelHref = baseName ? `/models/${base}` : (PROVIDER_PAGES[provider] ?? null);
+      const modelHref = baseName
+        ? `/models/${base}`
+        : JEV_LABEL.test(base)
+          ? "/decisions"
+          : (PROVIDER_PAGES[provider] ?? null);
       return { modelName: baseName ?? base, variant, modelHref };
     };
   }
@@ -404,7 +411,7 @@ export class DashboardReadModel {
   async globalUsage(range: GlobalRange, now = new Date()): Promise<GlobalPage> {
     const [overview, listings] = await Promise.all([this.deps.analytics.globalOverview(range), this.listings()]);
     const names = new Map(
-      [...listings.language, ...listings.embedding].map((model) => [model.id, model.name || model.id]),
+      [...listings.language, ...listings.embedding, ...listings.decisions].map((model) => [model.id, model.name || model.id]),
     );
     const nameOf = (model: string) => (model ? (names.get(model) ?? model) : "Other");
     const share = (tokens: number, total: number) => (total > 0 ? tokens / total : 0);
@@ -435,7 +442,11 @@ export class DashboardReadModel {
       models: overview.models.map((row) => ({
         ...row,
         name: nameOf(row.model),
-        href: names.has(row.model) ? `/models/${row.model}` : null,
+        href: names.has(row.model)
+          ? `/models/${row.model}`
+          : JEV_LABEL.test(row.model)
+            ? "/decisions"
+            : null,
         share: share(row.tokens, overview.totals.tokens),
       })),
       authors: overview.authors.map((row) => ({ ...row, share: share(row.tokens, authorTotal) })),
@@ -451,6 +462,7 @@ export class DashboardReadModel {
       languageModels: groups.languageModels.map(toCard),
       imageModels: groups.imageModels.map(toCard),
       embeddingModels: groups.embeddingModels.map(toCard),
+      decisionsModels: groups.decisionsModels.map(toCard),
     };
   }
 
@@ -458,9 +470,12 @@ export class DashboardReadModel {
   async model(id: string): Promise<CatalogModel | null> {
     const groups = await this.groupedModels();
     return (
-      [...groups.languageModels, ...groups.imageModels, ...groups.embeddingModels].find(
-        (candidate) => candidate.id === id,
-      ) ?? null
+      [
+        ...groups.languageModels,
+        ...groups.imageModels,
+        ...groups.embeddingModels,
+        ...groups.decisionsModels,
+      ].find((candidate) => candidate.id === id) ?? null
     );
   }
 
@@ -496,22 +511,25 @@ export class DashboardReadModel {
     return this.deps.replicateCatalog.cover(owner, name);
   }
 
-  /** Both OpenRouter listings; a listing failure reads as empty rather than a broken page. */
-  private async listings(): Promise<{ language: CatalogModel[]; embedding: CatalogModel[] }> {
-    try {
-      const [language, embedding] = await Promise.all([
-        this.deps.catalog.list("language") as Promise<CatalogModel[]>,
-        this.deps.catalog.list("embedding") as Promise<CatalogModel[]>,
-      ]);
-      return { language, embedding };
-    } catch {
-      return { language: [], embedding: [] };
-    }
+  /** Every OpenRouter listing the dashboard reads; a failed one reads as empty. */
+  private async listings(): Promise<{
+    language: CatalogModel[];
+    embedding: CatalogModel[];
+    decisions: CatalogModel[];
+  }> {
+    const listing = async (kind: "language" | "embedding" | "decisions") =>
+      (await this.deps.catalog.list(kind).catch(() => [])) as CatalogModel[];
+    const [language, embedding, decisions] = await Promise.all([
+      listing("language"),
+      listing("embedding"),
+      listing("decisions"),
+    ]);
+    return { language, embedding, decisions };
   }
 
   /** Catalog models grouped the way the dashboard presents them. */
   private async groupedModels(): Promise<GroupedModels> {
-    const { language, embedding } = await this.listings();
+    const { language, embedding, decisions } = await this.listings();
     return {
       languageModels: language.filter((model) => modelTypeOf(model) === "language"),
       imageModels: language.filter((model) => modelTypeOf(model) === "image"),
@@ -519,6 +537,7 @@ export class DashboardReadModel {
         ...embedding,
         ...language.filter((model) => modelTypeOf(model) === "embedding"),
       ],
+      decisionsModels: decisions.filter((model) => modelTypeOf(model) === "decisions"),
     };
   }
 }

@@ -23,7 +23,6 @@ const env: DashboardEnv = {
   enforceIdv: false,
   featuredModels: ["x/y", "z"],
   mistralOcrPagePriceUsd: "0.001",
-  typesafeInputPricePerMillionUsd: "0.042",
 };
 
 // OpenRouter is external, so its listings are served by a fake fetch.
@@ -35,11 +34,28 @@ const languageListing = [
   { id: "emb/in-language", name: "Emb In Language", architecture: { modality: "text->embeddings" } },
 ];
 const embeddingListing = [{ id: "emb/endpoint", name: "Emb Endpoint" }];
+const decisionsListing = [
+  {
+    id: "typesafe/jev-1.14",
+    name: "Jev 1.14",
+    description: "Typed decisions",
+    architecture: { output_modalities: ["decisions"] },
+  },
+  {
+    id: "cloudflare/clef-flash",
+    name: "Clef Flash",
+    description: "Typed decisions",
+    architecture: { output_modalities: ["decisions"] },
+  },
+];
 
 const openRouterFetch = (status = 200) =>
   (async (input: string | URL | Request) => {
     if (status !== 200) return new Response("unavailable", { status });
     const url = String(input);
+    if (url === "https://openrouter.test/v1/models?output_modalities=decisions") {
+      return Response.json({ data: decisionsListing });
+    }
     if (url === "https://openrouter.test/v1/models") return Response.json({ data: languageListing });
     if (url === "https://openrouter.test/v1/embeddings/models") return Response.json({ data: embeddingListing });
     return new Response("not found", { status: 404 });
@@ -254,12 +270,14 @@ describe("activity", () => {
     const unlistedVariant = event(user.billingAccountId, { provider: "openrouter", model: "nobody/unlisted:free" });
     const jev = event(user.billingAccountId, { provider: "typesafe", model: "jev/jev-latest" });
     const ocr = event(user.billingAccountId, { provider: "mistral", model: "mistral-ocr-latest" });
-    await insertEvents([nitro, unlistedVariant, jev, ocr]);
+    const decision = event(user.billingAccountId, { provider: "openrouter", model: "typesafe/jev-1.14" });
+    await insertEvents([nitro, unlistedVariant, jev, ocr, decision]);
 
     const rows = (await readModel().activity(user)).rows;
     expect(rows.map(({ modelName, variant, modelHref }) => ({ modelName, variant, modelHref }))).toEqual([
+      { modelName: "Jev 1.14", variant: null, modelHref: "/models/typesafe/jev-1.14" },
       { modelName: "mistral-ocr-latest", variant: null, modelHref: "/ocr" },
-      { modelName: "jev/jev-latest", variant: null, modelHref: "/jev" },
+      { modelName: "jev/jev-latest", variant: null, modelHref: "/decisions" },
       { modelName: "nobody/unlisted", variant: "free", modelHref: null },
       { modelName: "GPT X", variant: "nitro", modelHref: "/models/openai/gpt-x" },
     ]);
@@ -440,7 +458,7 @@ describe("usage", () => {
     expect(month.models.map((row) => [row.model, row.tokens, row.href])).toEqual([
       ["openai/gpt-x", 100, "/models/openai/gpt-x"],
       ["acme/unnamed", 50, "/models/acme/unnamed"],
-      ["jev-latest", 5, null],
+      ["jev-latest", 5, "/decisions"],
     ]);
     expect(month.authors.map((row) => [row.author, row.tokens])).toEqual([
       ["openai", 100],
@@ -480,18 +498,26 @@ describe("usage", () => {
 });
 
 describe("models", () => {
-  test("groups the listings into language, image and embedding cards", async () => {
+  test("groups the listings into language, image, embedding and decision cards", async () => {
     const cards = await readModel().modelCards();
     expect(cards.languageModels.map((card) => card.id)).toEqual(["openai/gpt-x", "acme/unnamed"]);
     expect(cards.imageModels.map((card) => card.id)).toEqual(["img/pix"]);
     expect(cards.embeddingModels.map((card) => card.id)).toEqual(["emb/endpoint", "emb/in-language"]);
+    expect(cards.decisionsModels.map((card) => card.id)).toEqual(["typesafe/jev-1.14", "cloudflare/clef-flash"]);
 
-    for (const card of [...cards.languageModels, ...cards.imageModels, ...cards.embeddingModels]) {
+    for (const card of [
+      ...cards.languageModels,
+      ...cards.imageModels,
+      ...cards.embeddingModels,
+      ...cards.decisionsModels,
+    ]) {
       expect(Object.keys(card).sort()).toEqual(["description", "id", "name"]);
       expect(card.description.length).toBeLessThanOrEqual(240);
       expect(card.description).not.toContain("](");
       expect(card.description).not.toContain("https://example.com/docs");
     }
+
+    expect((await readModel().model("typesafe/jev-1.14"))?.name).toBe("Jev 1.14");
   });
 
   test("a failed listing renders empty groups", async () => {
@@ -499,6 +525,7 @@ describe("models", () => {
       languageModels: [],
       imageModels: [],
       embeddingModels: [],
+      decisionsModels: [],
     });
   });
 });
